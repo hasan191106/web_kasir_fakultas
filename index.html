@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Kantin Fakultas - Menu Sistem</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; margin: 20px; }
+        .container { display: flex; gap: 20px; }
+        .box { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); flex: 1; }
+        h1, h2 { color: #2A56C6; }
+        input, button { padding: 10px; margin: 5px 0; width: 100%; box-sizing: border-box; }
+        button { background-color: #4CAF50; color: white; border: none; cursor: pointer; font-weight: bold; border-radius: 5px;}
+        button:hover { background-color: #388E3C; }
+        .btn-keluar { background-color: #CC0000; }
+        .btn-keluar:hover { background-color: #990000; }
+        .btn-proses { background-color: #4A86E8; }
+        .item { background: #e0f2f1; padding: 10px; margin-bottom: 5px; border-radius: 4px; border-left: 4px solid #2A56C6; }
+    </style>
+</head>
+<body>
+
+    <h1>Sistem Antrean Kantin Fakultas Teknik</h1>
+
+    <div class="container">
+        <div class="box">
+            <h2>Tambah Pesanan</h2>
+            <input type="text" id="nama" placeholder="Nama Pemesan" required>
+            <input type="text" id="menu" placeholder="Menu yang Dipesan" required>
+            <input type="number" id="jumlah" placeholder="Jumlah" required min="1">
+            <button onclick="tambahPesanan()">Tambah Pesanan (Enqueue)</button>
+            
+            <hr>
+            <h2>Menu Eksekusi</h2>
+            <button class="btn-proses" onclick="prosesPesanan()">Proses Pesanan (Dequeue & Push)</button>
+            <button class="btn-proses" onclick="lihatTerakhir()">Lihat Pesanan Terakhir (Peek)</button>
+            <br><br>
+            <button class="btn-keluar" onclick="keluarSistem()">Keluar Sistem</button>
+        </div>
+
+        <div class="box">
+            <h2>Tampilkan Antrean (Queue)</h2>
+            <div id="antrean-list"><i>Memuat...</i></div>
+        </div>
+
+        <div class="box">
+            <h2>Tampilkan Riwayat (Stack)</h2>
+            <div id="riwayat-list"><i>Memuat...</i></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:8080";
+
+        // M1: Tambah Pesanan
+        async function tambahPesanan() {
+            const nama = document.getElementById('nama').value;
+            const menu = document.getElementById('menu').value;
+            const jumlah = parseInt(document.getElementById('jumlah').value);
+
+            if(!nama || !menu || !jumlah) return alert("Isi semua data!");
+
+            const res = await fetch(`${API_URL}/tambah`, {
+                method: "POST",
+                body: JSON.stringify({ nama, menu, jumlah })
+            });
+            const data = await res.json();
+            
+            alert(data.pesan); // T1_3: Muncul "Pesanan Berhasil Ditambahkan"
+            
+            document.getElementById('nama').value = '';
+            document.getElementById('menu').value = '';
+            document.getElementById('jumlah').value = '';
+            refreshData(); // T1_4: Kembali ke Menu (tampilan refresh)
+        }
+
+        // M2: Proses Pesanan
+        async function prosesPesanan() {
+            const res = await fetch(`${API_URL}/proses`, { method: "POST" });
+            const data = await res.json();
+            alert(data.pesan); // T2_2a atau T2_4b: "Antrean Kosong" / "Pesanan Diproses"
+            refreshData(); // T2_3a / T2_5b: Kembali ke Menu
+        }
+
+        // M3: Lihat Pesanan Terakhir
+        async function lihatTerakhir() {
+            const res = await fetch(`${API_URL}/terakhir`);
+            const data = await res.json();
+            if(data.status === "gagal") {
+                alert(data.pesan); // T3_2a: "Riwayat Kosong"
+            } else {
+                alert(`Pesanan Terakhir (Top Stack):\nNama: ${data.nama}\nMenu: ${data.menu}\nJumlah: ${data.jumlah}`); // T3_2b
+            }
+        }
+
+        // M4 & M5: Tampilkan Data
+        async function refreshData() {
+            // M4 (Antrean)
+            const resA = await fetch(`${API_URL}/antrean`);
+            const dataA = await resA.json();
+            let htmlA = dataA.map((p, i) => `<div class="item"><b>${i+1}. ${p.nama}</b><br>${p.jumlah}x ${p.menu}</div>`).join('');
+            document.getElementById('antrean-list').innerHTML = htmlA || "<i style='color:red;'>Antrean Kosong</i>"; // T4_2a
+
+            // M5 (Riwayat)
+            const resR = await fetch(`${API_URL}/riwayat`);
+            const dataR = await resR.json();
+            let htmlR = dataR.map((p, i) => `<div class="item" style="background:#f5f5f5; border-color:#9e9e9e;"><b>${p.nama}</b><br>${p.jumlah}x ${p.menu}</div>`).join('');
+            document.getElementById('riwayat-list').innerHTML = htmlR || "<i style='color:red;'>Riwayat Kosong</i>"; // T5_2a
+        }
+
+        // M6: Keluar
+        async function keluarSistem() {
+            const konfirmasi = confirm("Apakah Anda yakin ingin keluar dan mematikan server?");
+            if (konfirmasi) {
+                const res = await fetch(`${API_URL}/keluar`);
+                const data = await res.json();
+                alert(data.pesan);
+                document.body.innerHTML = "<h1 style='text-align:center; color:#CC0000; margin-top:20%;'>Sistem Telah Dimatikan.<br>Silakan tutup tab browser ini.</h1>";
+            }
+        }
+
+        // Load data awal
+        refreshData();
+    </script>
+
+</body>
+</html>
